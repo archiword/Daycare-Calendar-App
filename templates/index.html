@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daycare Calendar Scanner</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 640px;
+            margin: 40px auto;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #1a1a1a;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 28px;
+            font-size: 0.95rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .drop-zone {
+            border: 2px dashed #E67C73;
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .drop-zone:hover, .drop-zone.drag-over {
+            background: #fff5f5;
+        }
+
+        .drop-zone input[type="file"] {
+            display: none;
+        }
+
+        .drop-zone-icon { font-size: 2.5rem; margin-bottom: 10px; }
+
+        .drop-zone p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .drop-zone .file-name {
+            margin-top: 10px;
+            color: #E67C73;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .preview-img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 6px;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .year-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .year-row label { margin-bottom: 0; white-space: nowrap; }
+
+        select {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 1rem;
+            background: white;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            background: #E67C73;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button[type="submit"]:hover { background: #d66b63; }
+        button[type="submit"]:disabled { background: #ccc; cursor: not-allowed; }
+
+        .spinner {
+            display: none;
+            text-align: center;
+            padding: 30px;
+            color: #666;
+        }
+
+        .spinner::after {
+            content: "";
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            border: 3px solid #eee;
+            border-top-color: #E67C73;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .results { display: none; }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #E67C73;
+        }
+
+        .stat-label { font-size: 0.8rem; color: #666; margin-top: 2px; }
+
+        .event-list { list-style: none; }
+
+        .event-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .event-item:last-child { border-bottom: none; }
+
+        .event-date {
+            min-width: 36px;
+            font-weight: 700;
+            color: #E67C73;
+            font-size: 1rem;
+        }
+
+        .event-info { flex: 1; }
+        .event-title { font-weight: 500; }
+
+        .event-action {
+            font-size: 0.82rem;
+            color: #d66b63;
+            margin-top: 2px;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .badge-action { background: #fff0ef; color: #d66b63; }
+        .badge-ok { background: #f0f0f0; color: #888; }
+        .badge-fail { background: #fff0f0; color: #c00; }
+
+        .error-msg {
+            background: #fff0f0;
+            border: 1px solid #fcc;
+            border-radius: 8px;
+            padding: 14px;
+            color: #c00;
+            margin-top: 16px;
+            display: none;
+        }
+
+        .success-msg {
+            background: #f0fff4;
+            border: 1px solid #9f9;
+            border-radius: 8px;
+            padding: 14px;
+            color: #1a7a3c;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Daycare Calendar Scanner</h1>
+        <p class="subtitle">Upload a photo of this month's calendar to add events to your family Google Calendar.</p>
+
+        <div class="card">
+            <form id="upload-form">
+                <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                    <input type="file" id="file-input" name="calendar_image" accept="image/*,application/pdf" capture="environment">
+                    <div class="drop-zone-icon">📅</div>
+                    <p>Tap to take a photo, choose an image, or upload a PDF</p>
+                    <p class="file-name" id="file-name"></p>
+                    <img class="preview-img" id="preview" alt="Calendar preview">
+                </div>
+
+                <div class="year-row">
+                    <label for="year-select">Calendar year:</label>
+                    <select id="year-select" name="year">
+                        <option value="{{ current_year - 1 }}">{{ current_year - 1 }}</option>
+                        <option value="{{ current_year }}" selected>{{ current_year }}</option>
+                        <option value="{{ current_year + 1 }}">{{ current_year + 1 }}</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="submit-btn" disabled>Add to Google Calendar</button>
+            </form>
+        </div>
+
+        <div class="spinner" id="spinner">Scanning calendar with AI, please wait…</div>
+        <div class="error-msg" id="error-msg"></div>
+
+        <div class="results card" id="results">
+            <div class="success-msg" id="success-msg"></div>
+            <div class="summary" id="summary"></div>
+            <ul class="event-list" id="event-list"></ul>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const dropZone = document.getElementById('drop-zone');
+        const fileName = document.getElementById('file-name');
+        const preview = document.getElementById('preview');
+        const submitBtn = document.getElementById('submit-btn');
+        const form = document.getElementById('upload-form');
+        const spinner = document.getElementById('spinner');
+        const errorMsg = document.getElementById('error-msg');
+        const results = document.getElementById('results');
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files[0];
+            if (file) {
+                fileName.textContent = file.name;
+                submitBtn.disabled = false;
+                const reader = new FileReader();
+                reader.onload = e => {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        ['dragover', 'dragenter'].forEach(evt => {
+            dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            dropZone.addEventListener(evt, () => dropZone.classList.remove('drag-over'));
+        });
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                fileInput.files = dt.files;
+                fileInput.dispatchEvent(new Event('change'));
+            }
+        });
+
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            spinner.style.display = 'block';
+            errorMsg.style.display = 'none';
+            results.style.display = 'none';
+            submitBtn.disabled = true;
+
+            const formData = new FormData(form);
+
+            try {
+                const resp = await fetch('/process', { method: 'POST', body: formData });
+                const data = await resp.json();
+
+                spinner.style.display = 'none';
+
+                if (!resp.ok || data.error) {
+                    errorMsg.textContent = data.error || 'An unexpected error occurred.';
+                    errorMsg.style.display = 'block';
+                    submitBtn.disabled = false;
+                    return;
+                }
+
+                renderResults(data);
+            } catch (err) {
+                spinner.style.display = 'none';
+                errorMsg.textContent = 'Network error — please try again.';
+                errorMsg.style.display = 'block';
+                submitBtn.disabled = false;
+            }
+        });
+
+        function renderResults(data) {
+            document.getElementById('success-msg').textContent =
+                `✓ Added ${data.successful} events from ${data.month} ${data.year} to your Daycare Google Calendar.`;
+
+            document.getElementById('summary').innerHTML = `
+                <div class="stat"><div class="stat-number">${data.successful}</div><div class="stat-label">Events added</div></div>
+                <div class="stat"><div class="stat-number">${data.action_required_count}</div><div class="stat-label">Need action</div></div>
+                <div class="stat"><div class="stat-number">${data.failed}</div><div class="stat-label">Failed</div></div>
+            `;
+
+            const sorted = [...data.events].sort((a, b) => a.day - b.day);
+            document.getElementById('event-list').innerHTML = sorted.map(ev => `
+                <li class="event-item">
+                    <span class="event-date">${ev.day}</span>
+                    <div class="event-info">
+                        <div class="event-title">${ev.title}</div>
+                        ${ev.action_description ? `<div class="event-action">📦 ${ev.action_description}</div>` : ''}
+                    </div>
+                    ${ev.success
+                        ? ev.action_required
+                            ? '<span class="badge badge-action">Action needed</span>'
+                            : '<span class="badge badge-ok">Added</span>'
+                        : `<span class="badge badge-fail">Failed</span>`
+                    }
+                </li>
+            `).join('');
+
+            results.style.display = 'block';
+            submitBtn.disabled = false;
+        }
+    </script>
+</body>
+</html>
